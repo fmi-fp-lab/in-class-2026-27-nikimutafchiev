@@ -133,11 +133,11 @@ reverseAndMap' f = foldl (\ys x -> f x : ys) []
 -- TASK:
 -- Infinitely repeat a value
 
--- >>> take 4 $ repeat 'a'
--- "aaaa"
+-- >>> take 5 $ repeat 'b'
+-- "bbbbb"
 
 repeat :: a -> [a]
-repeat = undefined
+repeat a = a : repeat a
 
 -- TASK:
 -- A list of all the natural numbers.
@@ -146,7 +146,7 @@ repeat = undefined
 -- [0,1,2,3,4,5,6,7,8,9]
 
 nats :: [Integer]
-nats = undefined
+nats = 0 : map (+ 1) nats
 
 -- TASK:
 -- Generate an infinite list of numbers, starting with the given number, with the given interval between each number.
@@ -161,7 +161,7 @@ nats = undefined
 -- [0,-10,-20,-30,-40,-50,-60,-70,-80,-90]
 
 fromThen :: Integer -> Integer -> [Integer]
-fromThen = undefined
+fromThen a interval = a : fromThen (a + interval) interval
 
 -- TASK:
 -- Implement a list of all the factorial numbers
@@ -172,9 +172,9 @@ fromThen = undefined
 -- [1,1,2,6,24,120,720,5040,40320,362880]
 
 facts :: [Integer]
-facts = undefined
+facts = go 1 0
   where
-    go = undefined
+    go acc n = acc : go (acc * (n + 1)) (n + 1)
 
 -- TASK:
 -- "Caching foldl"
@@ -186,7 +186,8 @@ facts = undefined
 -- [0,1,3,6,10,15,21,28,36,45,55]
 
 scanl :: (b -> a -> b) -> b -> [a] -> [b]
-scanl = undefined
+scanl _ acc [] = [acc]
+scanl f acc (x : xs) = acc : scanl f (f acc x) xs
 
 -- TASK:
 -- Use scanl to implement facts.
@@ -195,7 +196,7 @@ scanl = undefined
 -- [1,1,2,6,24,120,720,5040,40320,362880,3628800]
 
 factsScanl :: [Integer]
-factsScanl = undefined
+factsScanl = scanl (*) 1 [1 ..]
 
 -- TASK:
 -- Implement a list of all the fibonacci numbers.
@@ -210,7 +211,7 @@ factsScanl = undefined
 -- [0,1,1,2,3,5,8,13,21,34]
 
 fibs :: [Integer]
-fibs = undefined
+fibs = 0 : 1 : zipWith (+) fibs (drop 1 fibs)
 
 -- TASK:
 -- Idea:
@@ -228,19 +229,20 @@ fibs = undefined
 -- [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71]
 
 primes :: [Integer]
-primes = undefined
+primes = eratosthenes [2 ..]
   where
     eratosthenes :: [Integer] -> [Integer]
-    eratosthenes = undefined
+    eratosthenes (x : xs) = x : eratosthenes (filter (\num -> (num `mod` x) /= 0) xs)
+    eratosthenes [] = []
 
 -- TASK:
 -- Infinitely repeat a list
 
 -- >>> take 7 $ cycle [1,2,3]
--- [1,2,3,1,2,3,1]
+-- [1,2,4,1,2,4,1]
 
 cycle :: [a] -> [a]
-cycle = undefined
+cycle x = x ++ cycle x
 
 -- TASK:
 -- Let's consider the following problem:
