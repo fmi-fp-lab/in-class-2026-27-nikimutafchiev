@@ -18,6 +18,7 @@
 
 module Typeclasses where
 
+import Data.Time.Format.ISO8601 (yearFormat)
 import Prelude hiding (Monoid (..), Semigroup (..), all, any, find, fold, foldMap, lookup, mconcat, mtimes, reverse)
 
 -- TODO:
@@ -138,7 +139,10 @@ instance Monoid ZMultOne where
 -- False
 
 leq :: (Ord a) => a -> a -> Bool
-leq = undefined
+leq x y
+  | x == y = True
+  | x < y = True
+  | otherwise = False
 
 -- TASK:
 -- Implement compare using (<=)
@@ -153,7 +157,10 @@ leq = undefined
 -- LT
 
 compare' :: (Ord a) => a -> a -> Ordering
-compare' = undefined
+compare' x y
+  | x == y = EQ
+  | x < y = LT
+  | otherwise = GT
 
 -- TASK:
 -- Given a function to convert a values, compare them using the ordering in b.
@@ -166,7 +173,7 @@ compare' = undefined
 -- LT
 
 comparing :: (Ord b) => (a -> b) -> a -> a -> Ordering
-comparing = undefined
+comparing f x y = compare' (f x) (f y)
 
 data Nat = Zero | Succ Nat
   deriving (Show)
@@ -174,9 +181,17 @@ data Nat = Zero | Succ Nat
 -- TASK:
 -- Implement a Monoid instance for Nat based on addition
 
--- instance Semigroup Nat where
+addNat :: Nat -> Nat -> Nat
+addNat Zero y = y
+addNat (Succ x) y = Succ (addNat x y)
 
--- instance Monoid Nat where
+instance Semigroup Nat where
+  (<>) :: Nat -> Nat -> Nat
+  x <> y = addNat x y
+
+instance Monoid Nat where
+  mempty :: Nat
+  mempty = Zero
 
 -- TASK:
 -- Implement a Monoid instance for [a]
@@ -184,9 +199,13 @@ data Nat = Zero | Succ Nat
 -- This is similar to what is usually called a "free" structure in mathematics.
 -- And indeed, lists are "the free Monoid"
 
--- instance Semigroup [a] where
+instance Semigroup [a] where
+  (<>) :: [a] -> [a] -> [a]
+  x <> y = x ++ y
 
--- instance Monoid [a] where
+instance Monoid [a] where
+  mempty :: [a]
+  mempty = []
 
 -- TASK:
 -- Implement a monoid instance for the Any type, with the following semantics:
@@ -194,9 +213,13 @@ data Nat = Zero | Succ Nat
 
 newtype Any = MkAny {getAny :: Bool}
 
--- instance Semigroup Any where
+instance Semigroup Any where
+  (<>) :: Any -> Any -> Any
+  a <> b = MkAny (getAny a || getAny b)
 
--- instance Monoid Any where
+instance Monoid Any where
+  mempty :: Any
+  mempty = MkAny False
 
 -- TASK:
 -- Implement a monoid instance for the All type, with the following semantics:
@@ -204,9 +227,13 @@ newtype Any = MkAny {getAny :: Bool}
 
 newtype All = MkAll {getAll :: Bool}
 
--- instance Semigroup All where
+instance Semigroup All where
+  (<>) :: All -> All -> All
+  x <> y = MkAll (getAll x && getAll y)
 
--- instance Monoid All where
+instance Monoid All where
+  mempty :: All
+  mempty = MkAll True
 
 -- TASK:
 -- We can lift monoids over tuples by doing the monoidal operation component-wise. Implement the instance
@@ -226,7 +253,8 @@ newtype All = MkAll {getAll :: Bool}
 -- Succ (Succ (Succ (Succ (Succ (Succ Zero)))))
 
 mtimes :: (Monoid a) => Nat -> a -> a
-mtimes = undefined
+mtimes Zero _ = mempty
+mtimes (Succ x) y = y <> mtimes x y
 
 -- TASK:
 -- Combine a list of elements, assuming that the type in the list is a Monoid.
@@ -238,7 +266,7 @@ mtimes = undefined
 -- [1,2,3,4,5,6,7,8,9]
 
 fold :: (Monoid a) => [a] -> a
-fold = undefined
+fold = foldr (<>) mempty
 
 -- TASK:
 -- "Fold" a Maybe using a monoid and a mapping function.
@@ -250,7 +278,8 @@ fold = undefined
 -- []
 
 foldMapMaybe :: (Monoid b) => (a -> b) -> Maybe a -> b
-foldMapMaybe = undefined
+foldMapMaybe f (Just x) = f x
+foldMapMaybe _ Nothing = mempty
 
 -- TASK:
 -- Fold a list using a mapping function.
@@ -259,19 +288,19 @@ foldMapMaybe = undefined
 -- ** Extremely** useful function.
 
 foldMap :: (Monoid b) => (a -> b) -> [a] -> b
-foldMap = undefined
+foldMap f = fold . map f
 
 -- TASK:
 -- Implement all using the All monoid and foldMap.
 
 all :: (a -> Bool) -> [a] -> Bool
-all = undefined
+all f l = getAll (foldMap (MkAll . f) l)
 
 -- TASK:
 -- Implement any using the Any monoid and foldMap.
 
 any :: (a -> Bool) -> [a] -> Bool
-any = undefined
+any f l = getAny (foldMap (MkAny . f) l)
 
 -- TASK:
 -- Maybe lifts any Semigroup into a Monoid by adding an extra element (Nothing) to be the mempty.
@@ -284,21 +313,24 @@ any = undefined
 
 newtype First a = MkFirst {getFirst :: Maybe a}
 
--- instance Semigroup (First a) where
+instance Semigroup (First a) where
+  MkFirst Nothing <> y = y
+  MkFirst (Just x) <> _ = MkFirst (Just x)
 
--- instance Monoid (First a) where
+instance Monoid (First a) where
+  mempty = MkFirst Nothing
 
 -- TASK:
 -- Utility function converting a predicate to a Maybe returning function.
 
 guarded :: (a -> Bool) -> a -> Maybe a
-guarded = undefined
+guarded f x = if f x then Just x else Nothing
 
 -- TASK:
 -- Now implement the find function by using First and foldMap.
 
 find :: (a -> Bool) -> [a] -> Maybe a
-find = undefined
+find f l = getFirst (foldMap (MkFirst . guarded f) l)
 
 -- TASK:
 -- If we have a Monoid for an a, we can make another monoid by simply flipping the operation, i.e.
@@ -311,12 +343,17 @@ find = undefined
 newtype Dual a = MkDual {getDual :: a}
 
 -- Implement Semigroup and Monoid for Dual
+instance (Semigroup a) => Semigroup (Dual a) where
+  MkDual a <> MkDual b = MkDual (b <> a)
+
+instance (Monoid a) => Monoid (Dual a) where
+  mempty = MkDual mempty
 
 -- TASK:
 -- Now use Dual and foldMap to implement reverse.
 
 reverse :: [a] -> [a]
-reverse = undefined
+reverse l = getDual (foldMap (\x -> MkDual [x]) l)
 
 -- TASK:
 -- Given a list of key-value pairs, update the value for a given key, or if it doesn't exist
@@ -423,8 +460,8 @@ foldrViaFoldMap = undefined
 -- Your task is to implement the Semigroup and Monoid instances for Flux.
 
 data Flux a = Flux
-  { sides :: Maybe (a, a)
-  , changes :: Int
+  { sides :: Maybe (a, a),
+    changes :: Int
   }
   deriving (Show, Eq)
 

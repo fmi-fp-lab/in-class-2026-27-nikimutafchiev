@@ -349,8 +349,8 @@ foldrViaFoldMap = undefined
 -- Your task is to implement the Semigroup and Monoid instances for Flux.
 
 data Flux a = Flux
-  { sides :: Maybe (a, a)
-  , changes :: Int
+  { sides :: Maybe (a, a),
+    changes :: Int
   }
   deriving (Show, Eq)
 
