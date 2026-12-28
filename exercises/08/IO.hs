@@ -47,10 +47,10 @@ getLine :: IO String
 getLine = do
   c <- getChar
   if c == '\n'
-  then pure ""
-  else do
-    rest <- getLine
-    pure $ c : rest
+    then pure ""
+    else do
+      rest <- getLine
+      pure $ c : rest
 
 -- BANICA\n
 -- B         - c
@@ -63,13 +63,21 @@ getLine = do
 -- Use {readMaybe :: Read a => String -> Maybe a}
 
 getNumber :: IO Integer
-getNumber = undefined
+getNumber = do
+  line <- getLine
+  case readMaybe line of
+    Just i -> pure i
+    Nothing -> error "Invalid int"
 
 -- TASK:
 -- Implement reading a {Bool} from stdin.
 
 getBool :: IO Bool
-getBool = undefined
+getBool = do
+  line <- getLine
+  case readMaybe line of
+    Just b -> pure b
+    Nothing -> error "Invalid bool"
 
 -- TASK:
 -- Implement a function which runs the provided action when
@@ -78,7 +86,8 @@ getBool = undefined
 -- and is an overall very useful function.
 
 whenNothing :: Maybe a -> IO a -> IO a
-whenNothing = undefined
+whenNothing Nothing act = act
+whenNothing (Just x) _ = pure x
 
 -- TASK:
 -- {getNumber} and {getBool} are practically the same.
@@ -90,26 +99,37 @@ whenNothing = undefined
 -- because the compiler will not be able to figure out what exactly type you want to read.
 -- e.g. {x <- readLn :: IO Int} to read an {Int}, or similarly you could do {x :: Int <- readLn}
 
--- readLn :: ??
--- readLn = undefined
+readLn :: (Read a) => IO a
+readLn = do
+  line <- getLine
+  case readMaybe line of
+    Just x -> pure x
+    Nothing -> error "Invalid data"
 
 -- TASK:
 -- Same as {readLn}, but don't error out, returning a {Maybe} instead.
 
--- readLnMay :: ??
--- readLnMay = undefined
+readLnMay :: (Read a) => IO (Maybe a)
+readLnMay = do
+  line <- getLine
+  pure (readMaybe line)
 
 -- TASK:
 -- Run an IO action only when the given {Bool} is @True 2
 
 when :: Bool -> IO () -> IO ()
-when = undefined
+when True act = act
+when False _ = pure ()
 
 -- TASK:
 -- Repeat a {Maybe a} producing action, until it produces a {Just}, returning the result.
 
 untilJustM :: IO (Maybe a) -> IO a
-untilJustM = undefined
+untilJustM act = do
+  x <- act
+  case x of
+    Just a -> pure a
+    Nothing -> untilJustM act
 
 -- TASK:
 -- We're going to implement a very simplified version of the Hangman game.
@@ -146,25 +166,32 @@ playHangman = undefined
 -- Run an IO action an infinite amount of times
 
 forever :: IO a -> IO b
-forever = undefined
+forever act = do
+  act
+  forever act
 
 -- TASK:
 -- Map a function over the result of an IO action.
 
 mapIO :: (a -> b) -> IO a -> IO b
-mapIO = undefined
+mapIO f act = do
+  res <- act
+  pure (f res)
 
 -- TASK:
 -- "Lift" a function of two arguments to work over two IO actions instead.
 
 lift2IO :: (a -> b -> c) -> IO a -> IO b -> IO c
-lift2IO = undefined
+lift2IO f act1 act2 = do
+  res1 <- act1
+  res2 <- act2
+  pure (f res1 res2)
 
 -- TASK:
 -- Read two numbers and sum them using using {lift2IO}
 
 sumTwo :: IO Integer
-sumTwo = undefined
+sumTwo = lift2IO (+) getNumber getNumber
 
 -- TASK:
 -- Given an IO action producing a function, and an IO action producing an argument for that function
@@ -172,14 +199,18 @@ sumTwo = undefined
 -- Try to implement this using {lift2IO}
 
 apIO :: IO (a -> b) -> IO a -> IO b
-apIO = undefined
+apIO f a = lift2IO ($) f a
 
 -- TASK:
 -- Lift a three argument function to work over three IO actions.
 -- Try to use {apIO}, {pure}/{mapIO} to implement this
 
 lift3IO :: (a -> b -> c -> d) -> IO a -> IO b -> IO c -> IO d
-lift3IO = undefined
+lift3IO f act1 act2 act3 = do
+  res1 <- act1
+  res2 <- act2
+  res3 <- act3
+  pure (f res1 res2 res3)
 
 -- TASK:
 -- Given a number and an IO action, run that IO action the number many times,
@@ -187,7 +218,12 @@ lift3IO = undefined
 -- Try to also implement this with {lift2IO}.
 
 replicateIO :: Int -> IO a -> IO [a]
-replicateIO = undefined
+replicateIO n act
+  | n <= 0 = pure []
+  | otherwise = do
+      x <- act
+      xs <- replicateIO (n - 1) act
+      pure (x : xs)
 
 -- TASK:
 -- For each number in a list, read in that many strings from stdin, returning them in a list of lists.
